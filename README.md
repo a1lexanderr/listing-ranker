@@ -118,8 +118,13 @@ NDCG@10 = DCG@10 / IDCG@10        (IDCG — сортировка по target п�
 
 ### Признаки
 
-Два набора из кэша `exp02_*_v5.parquet` (статистики и словари `location_id`,
-TF-IDF и BM25-IDF строятся только по `train`):
+Два набора из единого кэша `exp02_*_v5.parquet`. Целевая переменная `target` в
+препроцессинге не используется, однако безтаргетные статистики собираются один
+раз при построении кэша: `location_stats`, TF-IDF и BM25-IDF считаются по
+всему `train` (дни 0–4), а средняя длина документа `avgdl` в BM25 и кодировка
+`category_code` — по уникальным текстам/категориям `train + test` (то есть для
+валидации на днях 3–4 присутствует трансдуктивный препроцессинг без утечки
+`target`):
 
 - **`v5_121`** — 121 признак:
   - базовые скалярные признаки (цена, возраст объявления, `pctr`, история пользователя);
@@ -132,8 +137,7 @@ TF-IDF и BM25-IDF строятся только по `train`):
     TF-IDF cosine (`char_wb 3..5`, word 1..2), BM25 word/char, IDF-weighted
     coverage, биграммы, редкие токены;
   - кросс-признаки `pctr × текст`, цена относительно top-1 по `pctr` и BM25;
-  - эмбеддинги `model2vec` (`potion-multilingual-128M`): `emb_cos` + relative
-    + кросс с `pctr`;
+  - эмбеддинги `model2vec` (`potion-multilingual-128M`): `emb_cos` + relative и кросс с `pctr`;
   - `category_code` — категориальная (42 значения).
 - **`v5_108`** — те же 121 минус 13 слабых/дублирующих текстовых признаков
   (`PRUNE` в `src/exp03_tuning.py`).
@@ -144,7 +148,9 @@ TF-IDF и BM25-IDF строятся только по `train`):
 ### Модель
 
 `LGBMRanker(objective="rank_xendcg", label_gain=[0, 1, 2, 3],
-lambdarank_truncation_level=10, lr=0.03)`:
+learning_rate=0.03)` (в коде также передаётся `lambdarank_truncation_level=10`,
+но при `objective="rank_xendcg"` в LightGBM этот параметр игнорируется и активен
+только для `lambdarank`):
 
 > `label_gain=[0, 1, 2, 3]` задаёт линейный gain, совпадающий с формулой
 > NDCG@10 в задаче (вместо дефолтного `2^y - 1` в LightGBM).
@@ -222,6 +228,8 @@ CatBoost и XGB относительно сильнее на дне 3 и сла�
 ├── requirements.txt           ← экспорт зависимостей для pip
 ├── pack_submission.py         ← упаковка CSV в submission-top10.txt
 ├── docs/                      ← графики EDA для README
+├── tests/
+│   └── test_smoke.py          ← unit-тесты метрики и pack_submission.py
 ├── src/
 │   ├── reproduce_final.py     ← главный вход: data → features → train → pack
 │   ├── metrics.py             ← NDCG@10 (линейный gain, tie-break по item_id)
@@ -314,7 +322,8 @@ uv run python src/exp03b_seed_blend.py
 ### Лёгкая проверка без обучения
 
 ```bash
-uv run python -m compileall -q src pack_submission.py
+uv run python -m unittest discover -s tests -v
+uv run python -m compileall -q src tests pack_submission.py
 uv run python src/reproduce_final.py --help
 ```
 
