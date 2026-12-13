@@ -1,0 +1,28 @@
+# --- окружение ---
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# --- IDE / OS ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# --- данные и кэш (восстанавливаются скриптами из src/) ---
+data/
+*.csv
+*.csv.gz
+*.parquet
+*.npy
+
+# --- артефакты и сабмиты ---
+*.txt
+image*.png
+plots/
+
+# --- логи и временные файлы ---
+*.log
