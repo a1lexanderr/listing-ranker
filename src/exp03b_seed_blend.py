@@ -89,7 +89,7 @@ def main() -> None:
             ev = eval_scores(sd, scores)
             print(f"  seed {SEED + s}: all={ev['all']:.6f} d3={ev['day3']:.6f} "
                   f"d4={ev['day4']:.6f} ({secs:.0f}s)")
-        zavg = np.mean(zs, axis=0)
+        zavg = zscore_within(sd.va_metric, np.mean(zs, axis=0))
         ev = eval_scores(sd, zavg)
         print(f"  Z-AVG: all={ev['all']:.6f} day3={ev['day3']:.6f} day4={ev['day4']:.6f}")
         zs_by_set[name] = zavg
