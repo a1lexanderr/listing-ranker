@@ -21,6 +21,7 @@ data/
 
 # --- артефакты и сабмиты ---
 *.txt
+!requirements.txt
 image*.png
 plots/
 
